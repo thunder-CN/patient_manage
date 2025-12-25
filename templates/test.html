@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>测试页面</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* 直接内联样式测试 */
+        .my-test {
+            width: 500px;
+            margin: 50px auto;
+            padding: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            text-align: center;
+            font-size: 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="my-test">
+        🏥 测试：如果看到这个卡片，说明样式加载正常
+        <div style="margin-top: 20px; font-size: 16px;">
+            宽度：500px | 渐变背景 | 圆角阴影
+        </div>
+    </div>
+
+    <!-- 测试CSS文件中的样式 -->
+    <div style="text-align: center; margin-top: 30px;">
+        <button style="padding: 15px 30px; background: #28a745; color: white; border: none; border-radius: 8px; cursor: pointer;">
+            测试按钮样式
+        </button>
+    </div>
+</body>
+</html>
