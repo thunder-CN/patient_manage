@@ -1,0 +1,222 @@
+{% extends "admin/base.html" %}
+
+{% block title %}患者管理 - 患者住院管理系统{% endblock %}
+
+{% block admin_content %}
+<div class="page-header">
+    <h1 class="page-title">📋 患者管理</h1>
+    <div class="action-buttons">
+        <a href="{{ url_for('admin.new_patient') }}" class="btn btn-primary">
+            <span>➕</span> 新建患者
+        </a>
+    </div>
+</div>
+
+<!-- 搜索和筛选 -->
+<div class="card" style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); margin-bottom: 25px;">
+    <form method="get" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+        <div>
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">搜索</label>
+            <input type="text" name="search"
+                   value="{{ request.args.get('search', '') }}"
+                   style="width: 100%; padding: 10px; border: 2px solid #e8e8e8; border-radius: 8px;"
+                   placeholder="姓名、病号、身份证号">
+        </div>
+
+        <div>
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">状态</label>
+            <select name="status" style="width: 100%; padding: 10px; border: 2px solid #e8e8e8; border-radius: 8px;">
+                <option value="">全部状态</option>
+                <option value="住院" {% if request.args.get('status') == '住院' %}selected{% endif %}>住院</option>
+                <option value="已出院" {% if request.args.get('status') == '已出院' %}selected{% endif %}>已出院</option>
+            </select>
+        </div>
+
+        <div>
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">科室</label>
+            <select name="department" style="width: 100%; padding: 10px; border: 2px solid #e8e8e8; border-radius: 8px;">
+                <option value="">全部科室</option>
+                <option value="内科" {% if request.args.get('department') == '内科' %}selected{% endif %}>内科</option>
+                <option value="外科" {% if request.args.get('department') == '外科' %}selected{% endif %}>外科</option>
+                <option value="儿科" {% if request.args.get('department') == '儿科' %}selected{% endif %}>儿科</option>
+                <option value="急诊" {% if request.args.get('department') == '急诊' %}selected{% endif %}>急诊</option>
+            </select>
+        </div>
+
+        <div style="display: flex; gap: 10px; align-items: flex-end;">
+            <button type="submit" style="background: #667eea; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer;">
+                <span>🔍</span> 搜索
+            </button>
+            <a href="{{ url_for('admin.patient_list') }}" style="background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; text-decoration: none;">
+                <span>🔄</span> 重置
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- 在 patient_list.html 中，修改统计卡片部分 -->
+
+<!-- 患者总数卡片 -->
+<div style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); display: flex; align-items: center; gap: 15px;">
+    <div style="background: #e3f2fd; padding: 12px; border-radius: 10px; font-size: 24px;">👥</div>
+    <div>
+        <div style="font-size: 14px; color: #666;">患者总数</div>
+        <div style="font-size: 24px; font-weight: bold; color: #333;">{{ total_patients }}</div>
+    </div>
+</div>
+
+<!-- 在院患者卡片 -->
+<div style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); display: flex; align-items: center; gap: 15px;">
+    <div style="background: #fff3e0; padding: 12px; border-radius: 10px; font-size: 24px;">🛏️</div>
+    <div>
+        <div style="font-size: 14px; color: #666;">在院患者</div>
+        <div style="font-size: 24px; font-weight: bold; color: #333;">{{ inpatient_count }}</div>
+    </div>
+</div>
+
+<!-- 已出院卡片 -->
+<div style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); display: flex; align-items: center; gap: 15px;">
+    <div style="background: #e8f5e9; padding: 12px; border-radius: 10px; font-size: 24px;">✅</div>
+    <div>
+        <div style="font-size: 14px; color: #666;">已出院</div>
+        <div style="font-size: 24px; font-weight: bold; color: #333;">{{ discharged_count }}</div>
+    </div>
+</div>
+<!-- 患者表格 -->
+<div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);">
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; min-width: 800px;">
+            <thead>
+                <tr style="background: #f8f9fa;">
+                    <th style="padding: 15px; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e9ecef;">病号</th>
+                    <th style="padding: 15px; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e9ecef;">姓名</th>
+                    <th style="padding: 15px; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e9ecef;">性别</th>
+                    <th style="padding: 15px; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e9ecef;">年龄</th>
+                    <th style="padding: 15px; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e9ecef;">科室</th>
+                    <th style="padding: 15px; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e9ecef;">入院日期</th>
+                    <th style="padding: 15px; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e9ecef;">状态</th>
+                    <th style="padding: 15px; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e9ecef;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if patients and patients|length > 0 %}
+                    {% for patient in patients %}
+                    <tr style="border-bottom: 1px solid #e9ecef;">
+                        <td style="padding: 15px;">
+                            <div style="font-weight: 600; color: #667eea;">{{ patient.patient_id }}</div>
+                        </td>
+                        <td style="padding: 15px;">{{ patient.name }}</td>
+                        <td style="padding: 15px;">{{ patient.gender }}</td>
+                        <td style="padding: 15px;">{{ patient.age }}</td>
+                        <td style="padding: 15px;">{{ patient.department or '未分配' }}</td>
+                        <td style="padding: 15px;">{{ patient.admission_date.strftime('%Y-%m-%d') if patient.admission_date else '' }}</td>
+                        <td style="padding: 15px;">
+                            {% if patient.status == '住院' %}
+                            <span style="background: #d4edda; color: #155724; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
+                                🏥 住院
+                            </span>
+                            {% else %}
+                            <span style="background: #e2e3e5; color: #383d41; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
+                                ✅ 已出院
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td style="padding: 15px;">
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <a href="{{ url_for('admin.patient_detail', pid=patient.patient_id) }}"
+                                   style="background: #17a2b8; color: white; border: none; padding: 6px 12px; border-radius: 4px; text-decoration: none; font-size: 12px; display: inline-flex; align-items: center; gap: 5px;">
+                                    <span>👁️</span> 详情
+                                </a>
+                                {% if patient.status == '住院' %}
+                                <button onclick="showDischargeModal('{{ patient.patient_id }}', '{{ patient.name }}')"
+                                        style="background: #ffc107; color: #212529; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 5px;">
+                                    <span>🚪</span> 出院
+                                </button>
+                                {% else %}
+                                <form method="post" action="{{ url_for('admin.delete_patient', pid=patient.patient_id) }}" style="display: inline;">
+                                    <button type="submit"
+                                            style="background: #dc3545; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 5px;"
+                                            onclick="return confirm('确定要删除患者 {{ patient.name }} ({{ patient.patient_id }}) 吗？')">
+                                        <span>🗑️</span> 删除
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                <tr>
+                    <td colspan="8" style="padding: 50px; text-align: center;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">📭</div>
+                        <h3 style="color: #666; margin-bottom: 10px;">暂无患者数据</h3>
+                        <p style="color: #999; font-size: 14px;">点击"新建患者"按钮添加患者</p>
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 出院模态框 -->
+<div id="dischargeModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 30px; border-radius: 12px; width: 90%; max-width: 500px;">
+        <h3 style="margin-top: 0; color: #333; display: flex; align-items: center; gap: 10px;">
+            <span style="background: #ffc107; padding: 8px; border-radius: 8px;">🚪</span>
+            办理出院
+        </h3>
+
+        <p id="dischargePatientInfo" style="color: #666; margin-bottom: 20px;"></p>
+
+        <form method="post" action="" id="dischargeForm">
+            <input type="hidden" id="dischargePatientId" name="patient_id">
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">出院诊断（可选）</label>
+                <textarea name="final_diagnosis" rows="3"
+                          style="width: 100%; padding: 12px; border: 2px solid #e8e8e8; border-radius: 8px; font-size: 14px; resize: vertical;"
+                          placeholder="请输入最终的诊断结果"></textarea>
+            </div>
+
+            <div style="display: flex; gap: 15px; justify-content: flex-end;">
+                <button type="button" onclick="closeDischargeModal()"
+                        style="background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                    取消
+                </button>
+                <button type="submit"
+                        style="background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                    确认出院
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function showDischargeModal(patientId, patientName) {
+        const modal = document.getElementById('dischargeModal');
+        const infoElement = document.getElementById('dischargePatientInfo');
+        const patientIdInput = document.getElementById('dischargePatientId');
+        const form = document.getElementById('dischargeForm');
+
+        infoElement.textContent = `患者：${patientName} (${patientId})`;
+        patientIdInput.value = patientId;
+        form.action = `/admin/patient/${patientId}/discharge`;
+        modal.style.display = 'flex';
+    }
+
+    function closeDischargeModal() {
+        document.getElementById('dischargeModal').style.display = 'none';
+    }
+
+    // 点击模态框外部关闭
+    document.getElementById('dischargeModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeDischargeModal();
+        }
+    });
+</script>
+{% endblock %}

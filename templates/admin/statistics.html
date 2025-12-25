@@ -1,0 +1,173 @@
+{% extends "admin/base.html" %}
+
+{% block title %}数据统计 - 患者住院管理系统{% endblock %}
+
+{% block admin_content %}
+<div class="page-header">
+    <h1 class="page-title">📊 数据统计</h1>
+    <div class="action-buttons">
+        <span class="badge badge-info">更新于 {{ current_time.strftime('%Y-%m-%d %H:%M') }}</span>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon patients">👥</div>
+        <div class="stat-info">
+            <h3>在院患者</h3>
+            <div class="stat-number">{{ inpatients }}</div>
+            <div class="stat-change positive">
+                ↑ {{ ((inpatients/total_patients*100) if total_patients > 0 else 0)|round(1) }}% 占比
+            </div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon doctors">📈</div>
+        <div class="stat-info">
+            <h3>总患者数</h3>
+            <div class="stat-number">{{ total_patients }}</div>
+            <div class="stat-change positive">
+                🏥 历史累计
+            </div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon beds">🛏️</div>
+        <div class="stat-info">
+            <h3>床位占用</h3>
+            <div class="stat-number">{{ occupied_beds }}/{{ total_beds }}</div>
+            <div class="stat-change">
+                使用率 {{ ((occupied_beds/total_beds*100) if total_beds > 0 else 0)|round(1) }}%
+            </div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon revenue">📅</div>
+        <div class="stat-info">
+            <h3>今日新增</h3>
+            <div class="stat-number">{{ today_new }}</div>
+            <div class="stat-change">
+                📅 {{ today_date.strftime('%Y-%m-%d') }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 科室患者分布 -->
+<div class="card">
+    <h2 style="margin-top: 0; margin-bottom: 25px; color: #333; font-size: 20px; display: flex; align-items: center; gap: 10px;">
+        <span style="background: #e3f2fd; padding: 8px; border-radius: 8px;">🏥</span>
+        科室患者分布
+    </h2>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+        {% if department_stats %}
+            {% for dept in department_stats %}
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; text-align: center;">
+                <div style="font-size: 14px; color: #666; margin-bottom: 10px;">{{ dept.department or '未分配' }}</div>
+                <div style="font-size: 36px; font-weight: bold; color: #4361ee;">{{ dept.count }}</div>
+                <div style="font-size: 12px; color: #888;">患者</div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: #999;">
+                <div style="font-size: 48px; margin-bottom: 20px;">📭</div>
+                <div>暂无科室数据</div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 床位状态 -->
+<div class="card">
+    <h2 style="margin-top: 0; margin-bottom: 25px; color: #333; font-size: 20px; display: flex; align-items: center; gap: 10px;">
+        <span style="background: #fff3e0; padding: 8px; border-radius: 8px;">🛏️</span>
+        床位状态概览
+    </h2>
+
+    {% if bed_status %}
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
+        {% for bed in bed_status %}
+        <div style="background: {% if bed.status == '空床' %}#e8f5e9{% else %}#ffebee{% endif %}; 
+                    padding: 15px; border-radius: 8px; text-align: center;">
+            <div style="font-weight: 600; color: #333; margin-bottom: 5px;">{{ bed.bed_id }}</div>
+            <div style="font-size: 12px; color: #666; margin-bottom: 5px;">{{ bed.ward }}</div>
+            <div style="font-size: 14px; font-weight: 600; 
+                        color: {% if bed.status == '空床' %}#388e3c{% else %}#d32f2f{% endif %};">
+                {{ bed.status }}
+            </div>
+            {% if bed.patient_name %}
+            <div style="font-size: 11px; color: #666; margin-top: 5px;">
+                患者：{{ bed.patient_name }}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 40px; color: #999;">
+        <div style="font-size: 48px; margin-bottom: 20px;">🛏️</div>
+        <div>暂无床位数据</div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 近期入院趋势 -->
+<div class="card">
+    <h2 style="margin-top: 0; margin-bottom: 25px; color: #333; font-size: 20px; display: flex; align-items: center; gap: 10px;">
+        <span style="background: #f3e5f5; padding: 8px; border-radius: 8px;">📈</span>
+        近期入院趋势（最近7天）
+    </h2>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 15px;">
+        {% if admission_trend %}
+            {% for day in admission_trend %}
+            <div style="text-align: center;">
+                <div style="font-size: 12px; color: #666; margin-bottom: 8px;">{{ day.date }}</div>
+                <div style="height: 100px; display: flex; align-items: flex-end; justify-content: center;">
+                    <div style="width: 30px; 
+                                background: linear-gradient(to top, #667eea, #764ba2); 
+                                height: {{ (day.count/max_count*80) if max_count > 0 else 0 }}px;
+                                border-radius: 4px 4px 0 0;">
+                    </div>
+                </div>
+                <div style="font-size: 16px; font-weight: 600; color: #333; margin-top: 8px;">
+                    {{ day.count }}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div style="grid-column: 1 / -1; text-align: center; padding: 20px; color: #999;">
+                <div>暂无入院趋势数据</div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 自动刷新数据（每5分钟）
+    setTimeout(function() {
+        location.reload();
+    }, 300000); // 5分钟
+    
+    // 添加一些交互效果
+    document.addEventListener('DOMContentLoaded', function() {
+        // 为统计卡片添加点击效果
+        const statCards = document.querySelectorAll('.stat-card');
+        statCards.forEach(card => {
+            card.addEventListener('click', function() {
+                this.style.transform = 'scale(0.98)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 200);
+            });
+        });
+    });
+</script>
+{% endblock %}

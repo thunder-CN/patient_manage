@@ -1,0 +1,347 @@
+<!-- templates/admin/fee_overview.html -->
+{% extends "admin/base.html" %}
+
+{% block title %}费用管理 - 患者住院管理系统{% endblock %}
+
+{% block admin_content %}
+<div class="page-header">
+    <h1 class="page-title">💰 费用管理</h1>
+    <div class="action-buttons">
+        <span class="badge badge-info">当前时间：{{ date.today().strftime('%Y年%m月%d日') }}</span>
+    </div>
+</div>
+
+<!-- 搜索患者 -->
+<div class="card" style="margin-bottom: 30px;">
+    <div class="card-header">
+        <h3>🔍 患者查询</h3>
+    </div>
+    <div class="card-body">
+        <form method="get" action="{{ url_for('admin.fee_overview') }}"
+              style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+            <div>
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">患者姓名</label>
+                <input type="text" name="name"
+                       value="{{ request.args.get('name', '') }}"
+                       style="width: 100%; padding: 10px; border: 2px solid #e8e8e8; border-radius: 8px;"
+                       placeholder="请输入患者姓名">
+            </div>
+
+            <div>
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">病号</label>
+                <input type="text" name="patient_id"
+                       value="{{ request.args.get('patient_id', '') }}"
+                       style="width: 100%; padding: 10px; border: 2px solid #e8e8e8; border-radius: 8px;"
+                       placeholder="请输入病号">
+            </div>
+
+            <div>
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">科室</label>
+                <select name="department" style="width: 100%; padding: 10px; border: 2px solid #e8e8e8; border-radius: 8px;">
+                    <option value="">全部科室</option>
+                    <option value="内科" {% if request.args.get('department') == '内科' %}selected{% endif %}>内科</option>
+                    <option value="外科" {% if request.args.get('department') == '外科' %}selected{% endif %}>外科</option>
+                    <option value="儿科" {% if request.args.get('department') == '儿科' %}selected{% endif %}>儿科</option>
+                    <option value="急诊" {% if request.args.get('department') == '急诊' %}selected{% endif %}>急诊</option>
+                    <option value="妇产科" {% if request.args.get('department') == '妇产科' %}selected{% endif %}>妇产科</option>
+                    <option value="骨科" {% if request.args.get('department') == '骨科' %}selected{% endif %}>骨科</option>
+                    <option value="神经科" {% if request.args.get('department') == '神经科' %}selected{% endif %}>神经科</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 10px; align-items: flex-end;">
+                <button type="submit" style="background: #667eea; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer;">
+                    <span>🔍</span> 查询
+                </button>
+                <a href="{{ url_for('admin.fee_overview') }}"
+                   style="background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; text-decoration: none;">
+                    <span>🔄</span> 重置
+                </a>
+            </div>
+        </form>
+
+        {% if request.args.get('name') or request.args.get('patient_id') or request.args.get('department') %}
+        <div style="margin-top: 15px; padding: 10px; background: #e8f5e9; border-radius: 6px; font-size: 14px;">
+            <span style="font-weight: 600;">查询条件：</span>
+            {% if request.args.get('name') %}<span class="badge badge-info">姓名：{{ request.args.get('name') }}</span>{% endif %}
+            {% if request.args.get('patient_id') %}<span class="badge badge-info">病号：{{ request.args.get('patient_id') }}</span>{% endif %}
+            {% if request.args.get('department') %}<span class="badge badge-info">科室：{{ request.args.get('department') }}</span>{% endif %}
+            <span class="badge badge-success">查询结果：{{ patients|length }} 条</span>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>📋 患者费用明细</h3>
+    </div>
+
+    {% if patients %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>病号</th>
+                    <th>姓名</th>
+                    <th>科室</th>
+                    <th>床位</th>
+                    <th>床位费</th>
+                    <th>药品费</th>
+                    <th>总费用</th>
+                    <th>住院天数</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for patient in patients %}
+                <tr>
+                    <td>
+                        <div style="font-weight: 600; color: #667eea;">{{ patient.patient_id }}</div>
+                    </td>
+                    <td>{{ patient.name }}</td>
+                    <td>{{ patient.department or '未分配' }}</td>
+                    <td>{{ patient.bed_id or '未分配' }}</td>
+                    <td style="font-weight: 600; color: #1976d2;">¥{{ "%.2f"|format(patient.fee.bed_fee) }}</td>
+                    <td style="font-weight: 600; color: #7b1fa2;">¥{{ "%.2f"|format(patient.fee.medication_fee) }}</td>
+                    <td>
+                        <div style="font-weight: 700; font-size: 16px; color: #333;">
+                            ¥{{ "%.2f"|format(patient.fee.total) }}
+                        </div>
+                    </td>
+                    <td>
+                        <div style="font-weight: 600; color: #ff9800;">{{ patient.住院天数 }}天</div>
+                    </td>
+                    <td>
+                        <div style="display: flex; gap: 8px;">
+                            <a href="{{ url_for('admin.patient_detail', pid=patient.patient_id) }}"
+                               class="btn btn-info btn-sm">
+                                <span>👁️</span> 详情
+                            </a>
+                            <button onclick="updateMedicationFee('{{ patient.patient_id }}', '{{ patient.name }}', {{ patient.fee.medication_fee }})"
+                                    class="btn btn-success btn-sm">
+                                <span>💊</span> 更新药费
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div style="font-size: 48px; margin-bottom: 20px;">
+            {% if request.args.get('name') or request.args.get('patient_id') or request.args.get('department') %}
+            🔍
+            {% else %}
+            💰
+            {% endif %}
+        </div>
+        {% if request.args.get('name') or request.args.get('patient_id') or request.args.get('department') %}
+        <div style="font-size: 18px; margin-bottom: 10px;">未找到符合条件的患者</div>
+        <div style="font-size: 14px; color: #999;">请修改查询条件或点击"重置"按钮查看所有在院患者</div>
+        {% else %}
+        <div style="font-size: 18px; margin-bottom: 10px;">没有在院患者</div>
+        <div style="font-size: 14px; color: #999;">所有患者均已出院</div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- 更新药品费模态框 -->
+<div id="updateMedicationModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <h3 style="margin-top: 0; color: #333; display: flex; align-items: center; gap: 10px;">
+            <span style="background: #28a745; color: white; padding: 8px; border-radius: 8px;">💊</span>
+            更新药品费
+        </h3>
+
+        <p id="medicationPatientInfo" style="color: #666; margin-bottom: 20px;"></p>
+
+        <form id="updateMedicationForm" method="post" action="{{ url_for('admin.update_medication_fee', pid='') }}">
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">药品费 (元)</label>
+                <input type="number" id="medicationAmount" name="medication_fee" step="0.01" min="0"
+                       style="width: 100%; padding: 12px; border: 2px solid #e8e8e8; border-radius: 8px; font-size: 16px;"
+                       placeholder="请输入药品费金额" required>
+            </div>
+
+            <div style="display: flex; gap: 15px; justify-content: flex-end;">
+                <button type="button" onclick="closeMedicationModal()" class="btn btn-secondary">
+                    取消
+                </button>
+                <button type="submit" class="btn btn-success">
+                    确认更新
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .table th {
+        padding: 15px;
+        text-align: left;
+        font-weight: 600;
+        color: #333;
+        background: #f8f9fa;
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .table td {
+        padding: 15px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .btn-sm {
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+
+    .btn-success {
+        background: #28a745;
+        color: white;
+    }
+
+    .btn-success:hover {
+        background: #218838;
+    }
+
+    .btn-info {
+        background: #17a2b8;
+        color: white;
+    }
+
+    .btn-info:hover {
+        background: #138496;
+    }
+
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-content {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 500px;
+    }
+
+    .badge {
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-block;
+        margin-right: 5px;
+    }
+
+    .badge-info {
+        background: #d1ecf1;
+        color: #0c5460;
+    }
+
+    .badge-success {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .badge-warning {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 50px 20px;
+        color: #999;
+    }
+
+    .card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+        overflow: hidden;
+    }
+
+    .card-header {
+        padding: 20px 25px;
+        border-bottom: 1px solid #e9ecef;
+        background: #f8f9fa;
+    }
+
+    .card-header h3 {
+        margin: 0;
+        font-size: 18px;
+        color: #333;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+    }
+
+    .card-body {
+        padding: 25px;
+    }
+</style>
+
+<script>
+    // 更新药品费功能
+    function updateMedicationFee(patientId, patientName, currentFee) {
+        const modal = document.getElementById('updateMedicationModal');
+        const infoElement = document.getElementById('medicationPatientInfo');
+        const form = document.getElementById('updateMedicationForm');
+        const amountInput = document.getElementById('medicationAmount');
+
+        infoElement.textContent = `患者：${patientName} (${patientId})，当前药品费：¥${currentFee.toFixed(2)}`;
+        form.action = `/admin/patient/${patientId}/update_fee`;
+        amountInput.value = currentFee.toFixed(2);
+        modal.style.display = 'flex';
+        amountInput.focus();
+    }
+
+    function closeMedicationModal() {
+        document.getElementById('updateMedicationModal').style.display = 'none';
+    }
+
+    // 表单验证
+    document.getElementById('updateMedicationForm').addEventListener('submit', function(e) {
+        const amountInput = document.getElementById('medicationAmount');
+        const amount = parseFloat(amountInput.value);
+
+        if (isNaN(amount) || amount < 0) {
+            e.preventDefault();
+            alert('请输入有效的药品费金额！');
+            amountInput.focus();
+        }
+    });
+
+    // 点击模态框外部关闭
+    document.getElementById('updateMedicationModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeMedicationModal();
+        }
+    });
+</script>
+{% endblock %}

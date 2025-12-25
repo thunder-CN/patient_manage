@@ -1,0 +1,381 @@
+<!-- templates/admin/discharge_requests.html -->
+{% extends "admin/base.html" %}
+
+{% block title %}出院申请管理 - 患者住院管理系统{% endblock %}
+
+{% block admin_content %}
+<div class="page-header">
+    <h1 class="page-title">🚪 出院申请管理</h1>
+    <div class="action-buttons">
+        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">
+            ↩ 返回仪表板
+        </a>
+        <span class="badge badge-info">
+            当前时间：{{ date.today().strftime('%Y年%m月%d日') }}
+        </span>
+    </div>
+</div>
+
+<!-- 待处理申请表格 -->
+<div class="card" style="margin-bottom: 40px;">
+    <div class="card-header">
+        <h3 style="margin: 0; font-size: 18px; display: flex; align-items: center; gap: 10px;">
+            <span style="background: #fff3cd; padding: 8px; border-radius: 8px;">⏳</span>
+            待处理的出院申请（{{ pending_requests|length }}项）
+        </h3>
+    </div>
+
+    {% if pending_requests %}
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; min-width: 800px;">
+            <thead>
+                <tr style="background: #f8f9fa;">
+                    <th style="padding: 15px; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e9ecef;">患者信息</th>
+                    <th style="padding: 15px; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e9ecef;">申请原因</th>
+                    <th style="padding: 15px; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e9ecef;">申请时间</th>
+                    <th style="padding: 15px; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e9ecef;">住院信息</th>
+                    <th style="padding: 15px; text-align: left; font-weight: 600; color: #333; border-bottom: 2px solid #e9ecef;">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for request in pending_requests %}
+                <tr style="border-bottom: 1px solid #e9ecef;">
+                    <!-- 患者信息 -->
+                    <td style="padding: 15px;">
+                        <div style="font-weight: 600; color: #333; margin-bottom: 5px;">
+                            {{ request.patient_name }}
+                        </div>
+                        <div style="font-size: 12px; color: #666;">
+                            病号：{{ request.patient_id }}<br>
+                            电话：{{ request.phone }}
+                        </div>
+                    </td>
+
+                    <!-- 申请原因 -->
+                    <td style="padding: 15px;">
+                        <div style="font-weight: 600; color: #333; margin-bottom: 5px;">
+                            {{ request.reason }}
+                        </div>
+                        {% if request.description %}
+                        <div style="font-size: 12px; color: #666; margin-top: 5px;">
+                            {{ request.description }}
+                        </div>
+                        {% endif %}
+                        <div style="font-size: 11px; color: #888; margin-top: 5px;">
+                            期望出院：{{ request.expected_date or '未指定' }}
+                        </div>
+                    </td>
+
+                    <!-- 申请时间 -->
+                    <td style="padding: 15px;">
+                        <div style="font-weight: 600; color: #333;">
+                            {% if request.apply_time %}
+                                {{ request.apply_time }}
+                            {% elif request.created_at %}
+                                {{ request.created_at.strftime('%Y-%m-%d %H:%M') }}
+                            {% else %}
+                                未记录
+                            {% endif %}
+                        </div>
+                    </td>
+
+                    <!-- 住院信息 -->
+                    <td style="padding: 15px;">
+                        <div style="display: flex; flex-direction: column; gap: 5px;">
+                            <div style="font-size: 12px;">
+                                <span style="color: #666;">科室：</span>
+                                <span style="font-weight: 600;">{{ request.department }}</span>
+                            </div>
+                            <div style="font-size: 12px;">
+                                <span style="color: #666;">床位：</span>
+                                <span style="font-weight: 600;">{{ request.bed_id or '未分配' }}</span>
+                            </div>
+                            <div style="font-size: 12px;">
+                                <span style="color: #666;">住院天数：</span>
+                                <span style="font-weight: 600; color: #ff9800;">{{ request.inpatient_days or 0 }}天</span>
+                            </div>
+                            <div style="font-size: 12px;">
+                                <span style="color: #666;">入院：</span>
+                                <span>{{ request.admission_date }}</span>
+                            </div>
+                        </div>
+                    </td>
+
+                    <!-- 操作 -->
+                    <td style="padding: 15px;">
+                        <div style="display: flex; flex-direction: column; gap: 8px; min-width: 150px;">
+                            <form method="post" action="{{ url_for('admin.review_discharge_request', request_id=request.id) }}"
+                                  style="display: flex; gap: 5px;">
+                                <input type="hidden" name="action" value="approve">
+                                <button type="submit"
+                                        onclick="return confirm('确认批准患者 {{ request.patient_name }} 的出院申请吗？')"
+                                        style="background: #28a745; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-size: 13px; flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px;">
+                                    <span>✅</span> 批准
+                                </button>
+                            </form>
+
+                            <button type="button"
+                                    onclick="showRejectModal({{ request.id }}, '{{ request.patient_name }}')"
+                                    style="background: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-size: 13px; flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px;">
+                                <span>❌</span> 拒绝
+                            </button>
+
+                            <a href="{{ url_for('admin.patient_detail', pid=request.patient_id) }}"
+                               style="background: #17a2b8; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-size: 13px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 5px;">
+                                <span>👁️</span> 查看详情
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 50px 20px;">
+        <div style="font-size: 48px; margin-bottom: 20px;">🎉</div>
+        <h3 style="color: #666; margin-bottom: 10px;">暂无待处理的出院申请</h3>
+        <p style="color: #999; font-size: 14px;">所有申请已处理完成</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 拒绝申请模态框 -->
+<div id="rejectModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <h3 style="margin-top: 0; color: #333; display: flex; align-items: center; gap: 10px;">
+            <span style="background: #dc3545; color: white; padding: 8px; border-radius: 8px;">❌</span>
+            拒绝出院申请
+        </h3>
+
+        <p id="rejectPatientInfo" style="color: #666; margin-bottom: 20px;"></p>
+
+        <form id="rejectForm" method="post" action="">
+            <input type="hidden" name="action" value="reject">
+            <input type="hidden" id="rejectRequestId" name="request_id">
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">
+                    拒绝原因（患者将看到此原因）
+                </label>
+                <textarea id="rejectReason" name="review_notes" rows="4"
+                          style="width: 100%; padding: 12px; border: 2px solid #e8e8e8; border-radius: 8px; font-size: 14px; resize: vertical;"
+                          placeholder="请填写拒绝该出院申请的原因，患者将看到此说明..."
+                          required></textarea>
+                <div style="font-size: 12px; color: #888; margin-top: 5px;">
+                    请详细说明拒绝原因，以便患者理解
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 15px; justify-content: flex-end;">
+                <button type="button" onclick="closeRejectModal()" class="btn btn-secondary">
+                    取消
+                </button>
+                <button type="submit" class="btn btn-danger">
+                    确认拒绝
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    /* 表格样式 */
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+    th, td {
+        padding: 12px 15px;
+        text-align: left;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    th {
+        background: #f8f9fa;
+        font-weight: 600;
+        color: #333;
+    }
+
+    tr:hover {
+        background: #f8f9fa;
+    }
+
+    /* 模态框样式 */
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-content {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 500px;
+    }
+
+    /* 按钮样式 */
+    .btn {
+        padding: 8px 16px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+
+    .btn-danger {
+        background: #dc3545;
+        color: white;
+    }
+
+    .btn-info {
+        background: #17a2b8;
+        color: white;
+    }
+
+    /* 徽章样式 */
+    .badge {
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .badge-info {
+        background: #d1ecf1;
+        color: #0c5460;
+    }
+
+    /* 卡片样式 */
+    .card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+        overflow: hidden;
+    }
+
+    .card-header {
+        padding: 20px 25px;
+        border-bottom: 1px solid #e9ecef;
+        background: #f8f9fa;
+    }
+
+    /* 页面头部 */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .page-title {
+        font-size: 24px;
+        font-weight: 600;
+        color: #333;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .action-buttons {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    /* 响应式设计 */
+    @media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 15px;
+        }
+
+        .action-buttons {
+            align-self: flex-start;
+        }
+
+        table {
+            font-size: 12px;
+        }
+
+        th, td {
+            padding: 8px 10px;
+        }
+    }
+</style>
+
+<script>
+    let currentRejectRequestId = null;
+    let currentPatientName = null;
+
+    // 显示拒绝模态框
+    function showRejectModal(requestId, patientName) {
+        currentRejectRequestId = requestId;
+        currentPatientName = patientName;
+
+        const modal = document.getElementById('rejectModal');
+        const patientInfo = document.getElementById('rejectPatientInfo');
+        const requestIdInput = document.getElementById('rejectRequestId');
+        const form = document.getElementById('rejectForm');
+
+        patientInfo.textContent = `患者：${patientName}`;
+        requestIdInput.value = requestId;
+        form.action = `/admin/discharge_request/${requestId}/review`;
+
+        modal.style.display = 'flex';
+        document.getElementById('rejectReason').focus();
+    }
+
+    // 关闭拒绝模态框
+    function closeRejectModal() {
+        document.getElementById('rejectModal').style.display = 'none';
+        document.getElementById('rejectReason').value = '';
+        currentRejectRequestId = null;
+        currentPatientName = null;
+    }
+
+    // 点击模态框外部关闭
+    document.getElementById('rejectModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeRejectModal();
+        }
+    });
+
+    // 拒绝表单验证
+    document.getElementById('rejectForm').addEventListener('submit', function(e) {
+        const reasonInput = document.getElementById('rejectReason');
+        if (!reasonInput.value.trim()) {
+            e.preventDefault();
+            alert('请填写拒绝原因！');
+            reasonInput.focus();
+        } else if (!confirm(`确认拒绝患者 ${currentPatientName} 的出院申请吗？患者将收到拒绝通知。`)) {
+            e.preventDefault();
+        }
+    });
+</script>
+{% endblock %}

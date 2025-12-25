@@ -1,0 +1,354 @@
+{% extends "admin/base.html" %}
+
+{% block title %}{{ patient.name }} - 患者详情{% endblock %}
+
+{% block admin_content %}
+<div class="page-header">
+    <h1 class="page-title">👤 患者详情</h1>
+    <div class="action-buttons">
+        <a href="{{ url_for('admin.patient_list') }}" class="btn btn-secondary">
+            ↩ 返回列表
+        </a>
+    </div>
+</div>
+
+<div style="max-width: 1200px; margin: 0 auto;">
+    <!-- 患者头部信息 -->
+    <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 12px; margin-bottom: 30px;">
+        <div style="display: flex; align-items: center; gap: 25px; flex-wrap: wrap;">
+            <div style="background: rgba(255, 255, 255, 0.2); width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 36px;">
+                {% if patient.gender == '男' %}👨{% else %}👩{% endif %}
+            </div>
+            <div style="flex: 1;">
+                <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 10px; flex-wrap: wrap;">
+                    <h2 style="margin: 0; font-size: 28px;">{{ patient.name }}</h2>
+                    <span style="background: rgba(255, 255, 255, 0.2); padding: 4px 12px; border-radius: 20px; font-size: 14px;">
+                        {{ patient.gender }}，{{ patient.age }}岁
+                    </span>
+                    {% if patient.status == '住院' %}
+                    <span style="background: rgba(255, 255, 255, 0.3); padding: 4px 12px; border-radius: 20px; font-size: 14px; font-weight: 600;">
+                        🏥 住院中
+                    </span>
+                    {% else %}
+                    <span style="background: rgba(255, 255, 255, 0.2); padding: 4px 12px; border-radius: 20px; font-size: 14px;">
+                        ✅ 已出院
+                    </span>
+                    {% endif %}
+                </div>
+                <div style="display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; opacity: 0.9;">
+                    <div>
+                        <div style="font-size: 12px; opacity: 0.8;">病号</div>
+                        <div style="font-size: 18px; font-weight: 600; margin-top: 5px;">{{ patient.patient_id }}</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 12px; opacity: 0.8;">身份证号</div>
+                        <div style="font-size: 16px; font-weight: 600; margin-top: 5px;">{{ patient.id_card }}</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 12px; opacity: 0.8;">联系电话</div>
+                        <div style="font-size: 16px; font-weight: 600; margin-top: 5px;">{{ patient.phone }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 25px; margin-bottom: 30px;">
+        <!-- 基本信息卡片 -->
+        <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);">
+            <h3 style="margin-top: 0; margin-bottom: 20px; color: #333; font-size: 18px; display: flex; align-items: center; gap: 10px;">
+                <span style="background: #e3f2fd; padding: 8px; border-radius: 8px;">📄</span>
+                基本信息
+            </h3>
+            <div style="display: grid; gap: 15px;">
+                <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="color: #666; font-size: 14px;">病号</span>
+                    <span style="font-weight: 600; color: #333;">{{ patient.patient_id }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="color: #666; font-size: 14px;">姓名</span>
+                    <span style="font-weight: 600; color: #333;">{{ patient.name }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="color: #666; font-size: 14px;">性别</span>
+                    <span style="font-weight: 600; color: #333;">{{ patient.gender }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="color: #666; font-size: 14px;">年龄</span>
+                    <span style="font-weight: 600; color: #333;">{{ patient.age }}岁</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="color: #666; font-size: 14px;">身份证号</span>
+                    <span style="font-weight: 600; color: #333; font-family: monospace;">{{ patient.id_card }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="color: #666; font-size: 14px;">联系电话</span>
+                    <span style="font-weight: 600; color: #333;">{{ patient.phone }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 住院信息卡片 -->
+        <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);">
+            <h3 style="margin-top: 0; margin-bottom: 20px; color: #333; font-size: 18px; display: flex; align-items: center; gap: 10px;">
+                <span style="background: #fff3e0; padding: 8px; border-radius: 8px;">🏥</span>
+                住院信息
+            </h3>
+            <div style="display: grid; gap: 15px;">
+                <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="color: #666; font-size: 14px;">科室</span>
+                    <span style="font-weight: 600; color: #333;">{{ patient.department or '未分配' }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="color: #666; font-size: 14px;">床位</span>
+                    <span style="font-weight: 600; color: #333;">
+                        {{ patient.bed_id or '未分配' }}
+                        {% if patient.bed_id %}
+                        <span style="font-size: 12px; color: #666; margin-left: 8px;">({{ patient.department }})</span>
+                        {% endif %}
+                    </span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="color: #666; font-size: 14px;">主治医生</span>
+                    <span style="font-weight: 600; color: #333;">{{ patient.attending_doctor or '未指定' }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="color: #666; font-size: 14px;">入院日期</span>
+                    <span style="font-weight: 600; color: #333;">{{ patient.admission_date }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f0f0f0;">
+                    <span style="color: #666; font-size: 14px;">预计出院</span>
+                    <span style="font-weight: 600; color: #333;">{{ patient.expected_discharge or '未设置' }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 12px 0;">
+                    <span style="color: #666; font-size: 14px;">实际出院</span>
+                    <span style="font-weight: 600; color: #333;">{{ patient.discharge_date or '未出院' }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 25px; margin-bottom: 30px;">
+        <!-- 紧急联系人卡片 -->
+        <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);">
+            <h3 style="margin-top: 0; margin-bottom: 20px; color: #333; font-size: 18px; display: flex; align-items: center; gap: 10px;">
+                <span style="background: #ffebee; padding: 8px; border-radius: 8px;">📞</span>
+                紧急联系人
+            </h3>
+            <div style="display: grid; gap: 15px;">
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 10px;">
+                    <div style="font-size: 14px; color: #666; margin-bottom: 8px;">联系人姓名</div>
+                    <div style="font-size: 18px; font-weight: 600; color: #333;">{{ patient.emergency_name or '未填写' }}</div>
+                </div>
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 10px;">
+                    <div style="font-size: 14px; color: #666; margin-bottom: 8px;">联系电话</div>
+                    <div style="font-size: 18px; font-weight: 600; color: #333;">{{ patient.emergency_phone or '未填写' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 费用信息卡片 -->
+        <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);">
+            <h3 style="margin-top: 0; margin-bottom: 20px; color: #333; font-size: 18px; display: flex; align-items: center; gap: 10px;">
+                <span style="background: #e8f5e9; padding: 8px; border-radius: 8px;">💰</span>
+                费用信息
+            </h3>
+            <div style="display: grid; gap: 15px;">
+                <div style="display: flex; justify-content: space-between; padding: 15px; background: #f8f9fa; border-radius: 10px;">
+                    <span style="color: #666; font-size: 14px;">床位费</span>
+                    <span style="font-weight: 600; color: #333; font-size: 18px;">¥{{ "%.2f"|format(fee.bed_fee) }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 15px; background: #f8f9fa; border-radius: 10px;">
+                    <span style="color: #666; font-size: 14px;">药品费</span>
+                    <span style="font-weight: 600; color: #333; font-size: 18px;">¥{{ "%.2f"|format(fee.medication_fee) }}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; padding: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 10px;">
+                    <span style="font-size: 16px; font-weight: 600;">总计</span>
+                    <span style="font-size: 24px; font-weight: 600;">¥{{ "%.2f"|format(fee.total) }}</span>
+                </div>
+
+                <!-- 药品费更新表单 -->
+                {% if patient.status == '住院' %}
+                <div style="margin-top: 15px; padding-top: 20px; border-top: 1px solid #eee;">
+                    <form id="updateFeeForm" method="post" action="{{ url_for('admin.update_medication_fee', pid=patient.patient_id) }}"
+                          style="display: flex; gap: 10px;">
+                        <input type="number" name="medication_fee" step="0.01" min="0"
+                               value="{{ fee.medication_fee }}"
+                               style="flex: 1; padding: 10px; border: 2px solid #e8e8e8; border-radius: 6px; font-size: 14px;"
+                               placeholder="药品费">
+                        <button type="submit"
+                                style="background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                            更新
+                        </button>
+                    </form>
+                    <div style="font-size: 12px; color: #888; margin-top: 8px;">
+                        注：更新药品费后，总费用会自动重新计算
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 诊断和病史 -->
+    <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); margin-bottom: 30px;">
+        <h3 style="margin-top: 0; margin-bottom: 20px; color: #333; font-size: 18px; display: flex; align-items: center; gap: 10px;">
+            <span style="background: #f3e5f5; padding: 8px; border-radius: 8px;">📋</span>
+            诊断和病史
+        </h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px;">
+            <div>
+                <h4 style="color: #666; font-size: 14px; margin-bottom: 10px;">诊断结果</h4>
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; min-height: 120px;">
+                    {% if patient.diagnosis %}
+                        <div style="white-space: pre-line; line-height: 1.6; color: #333;">{{ patient.diagnosis }}</div>
+                    {% else %}
+                        <div style="color: #999; text-align: center; padding: 20px;">暂无诊断记录</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div>
+                <h4 style="color: #666; font-size: 14px; margin-bottom: 10px;">病史</h4>
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; min-height: 120px;">
+                    {% if patient.medical_history %}
+                        <div style="white-space: pre-line; line-height: 1.6; color: #333;">{{ patient.medical_history }}</div>
+                    {% else %}
+                        <div style="color: #999; text-align: center; padding: 20px;">暂无病史记录</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div style="display: flex; gap: 15px; justify-content: center; padding-top: 30px; border-top: 1px solid #eee;">
+        <a href="{{ url_for('admin.patient_list') }}"
+           style="background: #6c757d; color: white; padding: 12px 30px; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+            ↩ 返回列表
+        </a>
+        <button onclick="showEditModal()"
+                style="background: #667eea; color: white; border: none; padding: 12px 30px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+            ✏️ 编辑信息
+        </button>
+    </div>
+</div>
+
+<!-- 编辑信息模态框 -->
+<div id="editModal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 30px; border-radius: 12px; width: 90%; max-width: 500px;">
+        <h3 style="margin-top: 0; color: #333; display: flex; align-items: center; gap: 10px;">
+            <span style="background: #667eea; color: white; padding: 8px; border-radius: 8px;">✏️</span>
+            编辑患者信息
+        </h3>
+
+        <form method="post" action="{{ url_for('admin.update_patient_info', pid=patient.patient_id) }}">
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #333;">姓名</label>
+                <input type="text" name="name" value="{{ patient.name }}"
+                       style="width: 100%; padding: 10px; border: 2px solid #e8e8e8; border-radius: 8px;">
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #333;">性别</label>
+                <select name="gender" style="width: 100%; padding: 10px; border: 2px solid #e8e8e8; border-radius: 8px;">
+                    <option value="男" {% if patient.gender == '男' %}selected{% endif %}>男</option>
+                    <option value="女" {% if patient.gender == '女' %}selected{% endif %}>女</option>
+                </select>
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #333;">年龄</label>
+                <input type="number" name="age" value="{{ patient.age }}"
+                       style="width: 100%; padding: 10px; border: 2px solid #e8e8e8; border-radius: 8px;">
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #333;">联系电话</label>
+                <input type="tel" name="phone" value="{{ patient.phone }}"
+                       style="width: 100%; padding: 10px; border: 2px solid #e8e8e8; border-radius: 8px;">
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #333;">紧急联系人姓名</label>
+                <input type="text" name="emergency_name" value="{{ patient.emergency_name or '' }}"
+                       style="width: 100%; padding: 10px; border: 2px solid #e8e8e8; border-radius: 8px;">
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #333;">紧急联系人电话</label>
+                <input type="tel" name="emergency_phone" value="{{ patient.emergency_phone or '' }}"
+                       style="width: 100%; padding: 10px; border: 2px solid #e8e8e8; border-radius: 8px;">
+            </div>
+
+            <div style="display: flex; gap: 15px; justify-content: flex-end;">
+                <button type="button" onclick="closeEditModal()"
+                        style="background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                    取消
+                </button>
+                <button type="submit"
+                        style="background: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                    保存修改
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 原出院模态框（可以删除，但保留以防其他页面使用） -->
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function showEditModal() {
+        document.getElementById('editModal').style.display = 'flex';
+    }
+
+    function closeEditModal() {
+        document.getElementById('editModal').style.display = 'none';
+    }
+
+    // 点击模态框外部关闭
+    document.getElementById('editModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeEditModal();
+        }
+    });
+
+    // 药品费表单验证
+    document.getElementById('updateFeeForm')?.addEventListener('submit', function(e) {
+        const feeInput = this.querySelector('input[name="medication_fee"]');
+        const feeValue = parseFloat(feeInput.value);
+
+        if (isNaN(feeValue) || feeValue < 0) {
+            e.preventDefault();
+            alert('请输入有效的药品费金额！');
+            feeInput.focus();
+        }
+    });
+
+    // 编辑表单验证
+    document.querySelector('#editModal form')?.addEventListener('submit', function(e) {
+        const nameInput = this.querySelector('input[name="name"]');
+        const ageInput = this.querySelector('input[name="age"]');
+        const phoneInput = this.querySelector('input[name="phone"]');
+
+        if (!nameInput.value.trim()) {
+            e.preventDefault();
+            alert('请输入患者姓名！');
+            nameInput.focus();
+            return false;
+        }
+
+        const age = parseInt(ageInput.value);
+        if (isNaN(age) || age < 0 || age > 150) {
+            e.preventDefault();
+            alert('请输入有效的年龄（0-150岁）！');
+            ageInput.focus();
+            return false;
+        }
+
+        return true;
+    });
+</script>
+{% endblock %}

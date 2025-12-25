@@ -1,0 +1,653 @@
+<!-- templates/admin/dashboard.html -->
+{% extends "admin/base.html" %}
+
+{% block title %}数据统计 - 患者住院管理系统{% endblock %}
+
+{% block admin_content %}
+<div class="page-header">
+    <h1 class="page-title">📊 数据统计仪表板</h1>
+    <div class="action-buttons">
+        <span class="badge badge-info">更新于 {{ current_time.strftime('%Y-%m-%d %H:%M') }}</span>
+        <div style="display: flex; gap: 10px;">
+            <button onclick="location.reload()" class="btn btn-secondary btn-sm">
+                <span>🔄</span> 刷新
+            </button>
+            <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+                <span>🖨️</span> 打印
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- KPI 统计卡片 -->
+<div class="stats-grid">
+    <!-- 在院患者 -->
+    <div class="stat-card">
+        <div class="stat-icon" style="background: #e3f2fd; color: #1976d2;">
+            🏥
+        </div>
+        <div class="stat-info">
+            <div class="stat-label">在院患者</div>
+            <div class="stat-number">{{ inpatients }}</div>
+            <div class="stat-trend">
+                占总数 {{ ((inpatients/total_patients*100) if total_patients > 0 else 0)|round(1) }}%
+            </div>
+        </div>
+    </div>
+
+    <!-- 总患者数 -->
+    <div class="stat-card">
+        <div class="stat-icon" style="background: #f3e5f5; color: #7b1fa2;">
+            👥
+        </div>
+        <div class="stat-info">
+            <div class="stat-label">总患者数</div>
+            <div class="stat-number">{{ total_patients }}</div>
+            <div class="stat-trend">
+                历史累计
+            </div>
+        </div>
+    </div>
+
+    <!-- 床位占用 -->
+    <div class="stat-card">
+        <div class="stat-icon" style="background: #e8f5e9; color: #388e3c;">
+            🛏️
+        </div>
+        <div class="stat-info">
+            <div class="stat-label">床位占用</div>
+            <div class="stat-number">{{ occupied_beds }}/{{ total_beds }}</div>
+            <div class="stat-trend">
+                使用率 {{ ((occupied_beds/total_beds*100) if total_beds > 0 else 0)|round(1) }}%
+            </div>
+        </div>
+    </div>
+
+    <!-- 今日新增 -->
+    <div class="stat-card">
+        <div class="stat-icon" style="background: #fff3e0; color: #f57c00;">
+            📈
+        </div>
+        <div class="stat-info">
+            <div class="stat-label">今日新增</div>
+            <div class="stat-number">{{ today_new }}</div>
+            <div class="stat-trend">
+                {{ today_date.strftime('%m月%d日') }}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 科室分布 -->
+<div class="card">
+    <div class="card-header">
+        <h3>🏥 科室患者分布</h3>
+        <div class="header-actions">
+            <span class="badge badge-primary">共 {{ department_stats|sum(attribute='count') if department_stats else 0 }} 人</span>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if department_stats and department_stats|length > 0 %}
+        <div class="department-grid">
+            {% for dept in department_stats %}
+            <div class="department-item">
+                <div class="dept-header">
+                    <div class="dept-name">{{ dept.department or '未分配' }}</div>
+                    <div class="dept-count">{{ dept.count }}人</div>
+                </div>
+                <div class="dept-progress">
+                    <div class="progress-bar" style="width: {{ (dept.count/inpatients*100) if inpatients > 0 else 0 }}%"></div>
+                </div>
+                <div class="dept-percentage">
+                    {{ ((dept.count/inpatients*100) if inpatients > 0 else 0)|round(1) }}%
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div style="font-size: 48px; margin-bottom: 15px;">📭</div>
+            <p>暂无科室数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 床位状态 -->
+<div class="card">
+    <div class="card-header">
+        <h3>🛏️ 床位状态概览</h3>
+        <div class="header-stats">
+            <span class="badge badge-success">🟢 空床 {{ total_beds - occupied_beds }}</span>
+            <span class="badge badge-danger">🔴 占用 {{ occupied_beds }}</span>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if bed_status %}
+        <div class="bed-status-summary">
+            <!-- 简化的统计信息 -->
+            <div style="display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;">
+                <div style="padding: 10px 15px; background: #f8f9fa; border-radius: 8px;">
+                    <div style="font-size: 12px; color: #666; margin-bottom: 5px;">床位总数</div>
+                    <div style="font-size: 18px; font-weight: 600; color: #333;">{{ total_beds }}</div>
+                </div>
+                <div style="padding: 10px 15px; background: #ffebee; border-radius: 8px;">
+                    <div style="font-size: 12px; color: #666; margin-bottom: 5px;">已占用</div>
+                    <div style="font-size: 18px; font-weight: 600; color: #d32f2f;">{{ occupied_beds }}</div>
+                </div>
+                <div style="padding: 10px 15px; background: #e8f5e9; border-radius: 8px;">
+                    <div style="font-size: 12px; color: #666; margin-bottom: 5px;">空闲</div>
+                    <div style="font-size: 18px; font-weight: 600; color: #388e3c;">{{ total_beds - occupied_beds }}</div>
+                </div>
+                <div style="padding: 10px 15px; background: #e3f2fd; border-radius: 8px;">
+                    <div style="font-size: 12px; color: #666; margin-bottom: 5px;">使用率</div>
+                    <div style="font-size: 18px; font-weight: 600; color: #1976d2;">{{ ((occupied_beds/total_beds*100) if total_beds > 0 else 0)|round(1) }}%</div>
+                </div>
+            </div>
+
+            <div class="bed-grid">
+                {% for bed in bed_status %}
+                <div class="bed-item {{ 'occupied' if bed.status == '占用' else 'empty' }}"
+                     onclick="window.location.href='{{ url_for('admin.patient_list') }}?search={{ bed.patient_name or '' }}'"
+                     style="cursor: pointer;">
+                    <div class="bed-id">{{ bed.bed_id }}</div>
+                    <div class="bed-ward">{{ bed.ward }}</div>
+                    <div class="bed-status {{ bed.status }}">
+                        {{ bed.status }}
+                    </div>
+                    {% if bed.patient_name %}
+                    <div class="bed-patient" title="{{ bed.patient_name }}">
+                        {{ bed.patient_name }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div style="font-size: 48px; margin-bottom: 15px;">🛏️</div>
+            <p>暂无床位数据</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 今日入院患者 -->
+<div class="card">
+    <div class="card-header">
+        <h3>📅 今日入院患者</h3>
+        <a href="{{ url_for('admin.patient_list') }}?admission_date={{ today_date.strftime('%Y-%m-%d') }}"
+           class="btn btn-link btn-sm">查看全部 →</a>
+    </div>
+    <div class="card-body">
+        {% if today_admissions %}
+        <div class="admission-list">
+            {% for patient in today_admissions %}
+            <div class="admission-item">
+                <div class="patient-info">
+                    <div class="patient-name">{{ patient.name }}</div>
+                    <div class="patient-details">
+                        <span class="badge badge-light">{{ patient.patient_id }}</span>
+                        <span class="badge badge-info">{{ patient.department }}</span>
+                        <span class="badge badge-secondary">{{ patient.bed_id or '未分配' }}</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('admin.patient_detail', pid=patient.patient_id) }}"
+                   class="btn btn-outline-primary btn-sm">详情</a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state mini">
+            <div style="font-size: 36px; margin-bottom: 10px;">📋</div>
+            <p style="color: #999; margin: 0;">今日无新入院患者</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    /* 基础样式 */
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .page-title {
+        font-size: 24px;
+        font-weight: 600;
+        color: #333;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .action-buttons {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    /* 统计卡片 */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+    }
+
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+    }
+
+    .stat-info {
+        flex: 1;
+    }
+
+    .stat-label {
+        font-size: 14px;
+        color: #666;
+        margin-bottom: 8px;
+        font-weight: 500;
+    }
+
+    .stat-number {
+        font-size: 32px;
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 5px;
+        line-height: 1;
+    }
+
+    .stat-trend {
+        font-size: 13px;
+        color: #888;
+    }
+
+    /* 卡片通用样式 */
+    .card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        margin-bottom: 30px;
+        overflow: hidden;
+    }
+
+    .card-header {
+        padding: 20px 25px;
+        border-bottom: 1px solid #e9ecef;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #f8f9fa;
+    }
+
+    .card-header h3 {
+        margin: 0;
+        font-size: 18px;
+        color: #333;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+    }
+
+    .card-body {
+        padding: 25px;
+    }
+
+    /* 科室分布 */
+    .department-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+    }
+
+    .department-item {
+        padding: 20px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        border: 1px solid #e9ecef;
+    }
+
+    .dept-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+    }
+
+    .dept-name {
+        font-weight: 600;
+        color: #333;
+        font-size: 16px;
+    }
+
+    .dept-count {
+        font-size: 20px;
+        font-weight: 700;
+        color: #4361ee;
+    }
+
+    .dept-progress {
+        height: 8px;
+        background: #e9ecef;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-bottom: 8px;
+    }
+
+    .progress-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #4361ee, #3a56d4);
+        border-radius: 4px;
+        transition: width 0.5s ease;
+    }
+
+    .dept-percentage {
+        font-size: 12px;
+        color: #666;
+        text-align: right;
+    }
+
+    /* 床位状态 */
+    .bed-status-summary {
+        margin-bottom: 20px;
+    }
+
+    .bed-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 15px;
+    }
+
+    .bed-item {
+        padding: 20px 15px;
+        border-radius: 10px;
+        text-align: center;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+
+    .bed-item.empty {
+        background: #e8f5e9;
+        border-color: #c8e6c9;
+    }
+
+    .bed-item.occupied {
+        background: #ffebee;
+        border-color: #ffcdd2;
+    }
+
+    .bed-item:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .bed-id {
+        font-size: 22px;
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 5px;
+    }
+
+    .bed-ward {
+        font-size: 12px;
+        color: #666;
+        margin-bottom: 10px;
+        background: rgba(255, 255, 255, 0.6);
+        padding: 3px 8px;
+        border-radius: 12px;
+        display: inline-block;
+    }
+
+    .bed-status {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 8px;
+        padding: 4px 12px;
+        border-radius: 20px;
+        display: inline-block;
+    }
+
+    .bed-status.占用 {
+        background: #ffcdd2;
+        color: #d32f2f;
+    }
+
+    .bed-status.空床 {
+        background: #c8e6c9;
+        color: #388e3c;
+    }
+
+    .bed-patient {
+        font-size: 12px;
+        color: #666;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        padding-top: 5px;
+        border-top: 1px dashed rgba(0, 0, 0, 0.1);
+        margin-top: 8px;
+    }
+
+    /* 今日入院 */
+    .admission-list {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .admission-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        border-left: 4px solid #4361ee;
+    }
+
+    .patient-info {
+        flex: 1;
+    }
+
+    .patient-name {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 5px;
+    }
+
+    .patient-details {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    /* 空状态 */
+    .empty-state {
+        text-align: center;
+        padding: 50px 20px;
+        color: #999;
+    }
+
+    .empty-state.mini {
+        padding: 30px 20px;
+    }
+
+    /* 按钮和徽章 */
+    .btn {
+        padding: 8px 16px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: all 0.3s ease;
+        text-decoration: none;
+    }
+
+    .btn-sm {
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+
+    .btn-secondary:hover {
+        background: #5a6268;
+    }
+
+    .btn-outline-secondary {
+        background: transparent;
+        color: #6c757d;
+        border: 1px solid #6c757d;
+    }
+
+    .btn-outline-secondary:hover {
+        background: #6c757d;
+        color: white;
+    }
+
+    .btn-outline-primary {
+        background: transparent;
+        color: #4361ee;
+        border: 1px solid #4361ee;
+    }
+
+    .btn-outline-primary:hover {
+        background: #4361ee;
+        color: white;
+    }
+
+    .btn-link {
+        background: transparent;
+        color: #4361ee;
+        padding: 0;
+        font-size: 14px;
+    }
+
+    .btn-link:hover {
+        text-decoration: underline;
+    }
+
+    .badge {
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    .badge-info {
+        background: #d1ecf1;
+        color: #0c5460;
+    }
+
+    .badge-success {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .badge-danger {
+        background: #f8d7da;
+        color: #721c24;
+    }
+
+    .badge-primary {
+        background: #cce5ff;
+        color: #004085;
+    }
+
+    .badge-light {
+        background: #f8f9fa;
+        color: #212529;
+        border: 1px solid #dee2e6;
+    }
+
+    .badge-secondary {
+        background: #e2e3e5;
+        color: #383d41;
+    }
+</style>
+
+<script>
+    // 每5分钟自动刷新数据
+    setTimeout(function() {
+        location.reload();
+    }, 300000);
+
+    // 添加交互效果
+    document.addEventListener('DOMContentLoaded', function() {
+        // 统计卡片点击效果
+        const statCards = document.querySelectorAll('.stat-card');
+        statCards.forEach(card => {
+            card.addEventListener('click', function() {
+                this.style.transform = 'scale(0.98)';
+                setTimeout(() => {
+                    this.style.transform = '';
+                }, 200);
+            });
+        });
+
+        // 床位点击跳转到患者
+        const bedItems = document.querySelectorAll('.bed-item.occupied');
+        bedItems.forEach(bed => {
+            bed.style.cursor = 'pointer';
+            bed.addEventListener('click', function() {
+                const patientName = this.querySelector('.bed-patient')?.textContent;
+                if (patientName) {
+                    window.location.href = "{{ url_for('admin.patient_list') }}?search=" + encodeURIComponent(patientName.trim());
+                }
+            });
+        });
+    });
+
+    // 打印优化
+    window.onbeforeprint = function() {
+        document.querySelector('.admin-nav').style.display = 'none';
+        document.querySelector('.footer').style.display = 'none';
+        document.querySelectorAll('.btn').forEach(btn => btn.style.display = 'none');
+    };
+
+    window.onafterprint = function() {
+        document.querySelector('.admin-nav').style.display = '';
+        document.querySelector('.footer').style.display = '';
+        document.querySelectorAll('.btn').forEach(btn => btn.style.display = '');
+    };
+</script>
+{% endblock %}

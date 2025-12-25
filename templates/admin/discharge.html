@@ -1,0 +1,151 @@
+{% extends "admin/base.html" %}
+
+{% block title %}出院管理 - 患者住院管理系统{% endblock %}
+
+{% block admin_content %}
+<div class="page-header">
+    <h1 class="page-title">🚪 出院管理</h1>
+    <div class="action-buttons">
+        <a href="{{ url_for('admin.patient_list') }}" class="btn btn-secondary">
+            ↩ 返回患者列表
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <h2 style="margin-top: 0; margin-bottom: 25px; color: #333; font-size: 20px;">在院患者列表</h2>
+
+    {% if patients and patients|length > 0 %}
+    <div style="overflow-x: auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>病号</th>
+                    <th>姓名</th>
+                    <th>科室</th>
+                    <th>床位</th>
+                    <th>入院日期</th>
+                    <th>预计出院</th>
+                    <th>住院天数</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for patient in patients %}
+                <tr>
+                    <td>
+                        <div style="font-weight: 600; color: #667eea;">{{ patient.patient_id }}</div>
+                    </td>
+                    <td>{{ patient.name }}</td>
+                    <td>{{ patient.department or '未分配' }}</td>
+                    <td>{{ patient.bed_id or '未分配' }}</td>
+                    <td>{{ patient.admission_date.strftime('%Y-%m-%d') if patient.admission_date else '' }}</td>
+                    <td>
+                        {% if patient.expected_discharge %}
+                            {{ patient.expected_discharge.strftime('%Y-%m-%d') }}
+                        {% else %}
+                            未设置
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if patient.admission_date %}
+                            {% set admission = patient.admission_date %}
+                            {% set today = date.today() %}
+                            {% if admission is string %}
+                                {% set admission = admission %}
+                            {% endif %}
+                            {% set days = (today - admission).days if today > admission else 0 %}
+                            <span style="font-weight: 600; color: #ff9800;">{{ days }}天</span>
+                        {% else %}
+                            0天
+                        {% endif %}
+                    </td>
+                    <td>
+                        <button onclick="showDischargeModal('{{ patient.patient_id }}', '{{ patient.name }}')"
+                                class="btn btn-warning btn-sm" style="margin-bottom: 5px;">
+                            🚪 办理出院
+                        </button>
+                        <br>
+                        <a href="{{ url_for('admin.patient_detail', pid=patient.patient_id) }}"
+                           class="btn btn-info btn-sm" style="margin-top: 5px;">
+                            👁️ 查看详情
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div style="text-align: center; padding: 50px; color: #666;">
+        <div style="font-size: 48px; margin-bottom: 20px;">🎉</div>
+        <div style="font-size: 18px; margin-bottom: 10px;">没有在院患者</div>
+        <div style="font-size: 14px; color: #999;">所有患者均已出院</div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- 出院模态框 -->
+<div id="dischargeModal" class="modal">
+    <div class="modal-content">
+        <h3 style="margin-top: 0; color: #333; display: flex; align-items: center; gap: 10px;">
+            <span style="background: #ffc107; padding: 8px; border-radius: 8px;">🚪</span>
+            办理出院
+        </h3>
+
+        <p id="dischargePatientInfo" style="color: #666; margin-bottom: 20px;"></p>
+
+        <form method="post" action="" id="dischargeForm">
+            <input type="hidden" id="dischargePatientId" name="patient_id">
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">出院诊断（可选）</label>
+                <textarea name="final_diagnosis" rows="3"
+                          style="width: 100%; padding: 12px; border: 2px solid #e8e8e8; border-radius: 8px; font-size: 14px; resize: vertical;"
+                          placeholder="请输入最终的诊断结果"></textarea>
+            </div>
+
+            <div style="display: flex; gap: 15px; justify-content: flex-end;">
+                <button type="button" onclick="closeDischargeModal()" class="btn btn-secondary">
+                    取消
+                </button>
+                <button type="submit" class="btn btn-success">
+                    确认出院
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function showDischargeModal(patientId, patientName) {
+        const modal = document.getElementById('dischargeModal');
+        const infoElement = document.getElementById('dischargePatientInfo');
+        const patientIdInput = document.getElementById('dischargePatientId');
+        const form = document.getElementById('dischargeForm');
+
+        infoElement.textContent = `患者：${patientName} (${patientId})`;
+        patientIdInput.value = patientId;
+        form.action = `/admin/patient/${patientId}/discharge`;
+        modal.style.display = 'flex';
+    }
+
+    function closeDischargeModal() {
+        document.getElementById('dischargeModal').style.display = 'none';
+    }
+
+    // 点击模态框外部关闭
+    document.getElementById('dischargeModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeDischargeModal();
+        }
+    });
+
+    // 页面加载时计算住院天数
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('出院管理页面加载完成');
+    });
+</script>
+{% endblock %}

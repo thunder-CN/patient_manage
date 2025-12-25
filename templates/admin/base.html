@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}管理后台{% endblock %} - 患者住院管理系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* 管理员导航样式 */
+        .admin-nav {
+            background: linear-gradient(135deg, #2c3e50 0%, #1a1a2e 100%);
+            padding: 15px 0;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            color: white;
+            text-decoration: none;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .nav-icon {
+            font-size: 24px;
+            margin-right: 10px;
+        }
+
+        /* 导航菜单样式 */
+        .nav-menu {
+            display: flex;
+            gap: 5px;
+        }
+
+        .nav-category {
+            position: relative;
+        }
+
+        .category-title {
+            color: white;
+            text-decoration: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .category-title:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .category-title.active {
+            background: rgba(255, 255, 255, 0.3);
+            font-weight: 600;
+        }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            background: white;
+            min-width: 200px;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 10px 0;
+            z-index: 1000;
+        }
+
+        .nav-category:hover .dropdown-menu {
+            display: block;
+        }
+
+        .dropdown-item {
+            display: block;
+            padding: 10px 20px;
+            color: #333;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dropdown-item:hover {
+            background: #f8f9fa;
+            color: #4361ee;
+        }
+
+        .dropdown-divider {
+            height: 1px;
+            background: #e9ecef;
+            margin: 5px 0;
+        }
+
+        .nav-user {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: white;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .user-icon {
+            font-size: 20px;
+        }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .admin-main {
+            min-height: calc(100vh - 180px);
+            padding: 30px 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Flash 消息样式 */
+        .flash-messages {
+            margin: 20px 0;
+            animation: slideDown 0.5s ease-out;
+        }
+
+        .flash-message {
+            padding: 15px 20px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+            animation: fadeIn 0.3s ease-out;
+            position: relative;
+            border-left: 4px solid transparent;
+        }
+
+        .flash-success {
+            background: #d4edda;
+            color: #155724;
+            border-color: #28a745;
+            border-left-color: #28a745;
+        }
+
+        .flash-danger {
+            background: #f8d7da;
+            color: #721c24;
+            border-color: #dc3545;
+            border-left-color: #dc3545;
+        }
+
+        .flash-warning {
+            background: #fff3cd;
+            color: #856404;
+            border-color: #ffc107;
+            border-left-color: #ffc107;
+        }
+
+        .flash-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-color: #17a2b8;
+            border-left-color: #17a2b8;
+        }
+
+        .flash-message .close-btn {
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: inherit;
+            opacity: 0.7;
+            cursor: pointer;
+            padding: 0;
+            font-size: 18px;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+        }
+
+        .flash-message .close-btn:hover {
+            opacity: 1;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .footer {
+            background: linear-gradient(135deg, #343a40 0%, #212529 100%);
+            color: white;
+            padding: 20px 0;
+            text-align: center;
+        }
+
+        .footer p {
+            margin: 5px 0;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .nav-container {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .nav-menu {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .nav-category {
+                width: 100%;
+                text-align: center;
+            }
+
+            .dropdown-menu {
+                position: static;
+                box-shadow: none;
+                border-radius: 0;
+            }
+
+            .flash-message {
+                padding: 12px 15px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 管理员导航 -->
+    <nav class="admin-nav">
+        <div class="nav-container">
+            <a href="{{ url_for('admin.dashboard') }}" class="nav-brand">
+                <span class="nav-icon">🏥</span>
+                <span>医院管理系统</span>
+            </a>
+
+            <!-- 新的导航菜单 -->
+            <div class="nav-menu">
+                <!-- 患者管理 -->
+                <div class="nav-category">
+                    <a href="#" class="category-title {% if request.endpoint in ['admin.patient_list', 'admin.patient_detail', 'admin.new_patient', 'admin.discharge_management', 'admin.discharge_requests'] %}active{% endif %}">
+                        <span>👥</span> 患者管理
+                    </a>
+                    <div class="dropdown-menu">
+                        <a href="{{ url_for('admin.patient_list') }}" class="dropdown-item">
+                            <span>📋</span> 患者列表
+                        </a>
+                        <a href="{{ url_for('admin.new_patient') }}" class="dropdown-item">
+                            <span>➕</span> 新建患者
+                        </a>
+                        <!-- 添加出院申请管理链接 -->
+                        <a href="{{ url_for('admin.discharge_requests') }}" class="dropdown-item">
+                            <span>🚪</span> 出院申请管理
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <a href="{{ url_for('admin.discharge_management') }}" class="dropdown-item">
+                            <span>📋</span> 出院管理
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 费用管理 - 改为直接链接 -->
+                <a href="{{ url_for('admin.fee_overview') }}"
+                   class="category-title {% if request.endpoint == 'admin.fee_overview' %}active{% endif %}">
+                    <span>💰</span> 费用管理
+                </a>
+
+                <!-- 数据统计 -->
+                <a href="{{ url_for('admin.dashboard') }}"
+                   class="category-title {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+                    <span>📈</span> 数据统计
+                </a>
+            </div>
+
+            <div class="nav-user">
+                <div class="user-info">
+                    <span class="user-icon">👨‍⚕️</span>
+                    <span>{{ session.get('admin_name', '管理员') }}</span>
+                </div>
+                <a href="{{ url_for('auth.logout') }}" class="logout-btn">
+                    <span>🚪</span> 退出
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容区 -->
+    <main class="admin-main">
+        <div class="container">
+            <!-- 闪存消息 -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-messages">
+                        {% for category, message in messages %}
+                            <div class="flash-message flash-{{ category }}">
+                                <span style="font-size: 18px;">
+                                    {% if category == 'success' %}✅
+                                    {% elif category == 'danger' %}❌
+                                    {% elif category == 'warning' %}⚠️
+                                    {% elif category == 'info' %}ℹ️
+                                    {% endif %}
+                                </span>
+                                <div style="flex: 1;">
+                                    {{ message|safe }}
+                                </div>
+                                <button class="close-btn" onclick="this.parentElement.style.display='none'">×</button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block admin_content %}{% endblock %}
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="container">
+            <p>© 2024 患者住院管理系统 | 版本 1.0.0</p>
+        </div>
+    </footer>
+
+    {% block scripts %}
+    <script>
+        // Flash 消息自动消失和关闭功能
+        document.addEventListener('DOMContentLoaded', function() {
+            const flashMessages = document.querySelectorAll('.flash-message');
+
+            flashMessages.forEach(message => {
+                // 自动隐藏成功和信息类消息（5秒后）
+                if (message.classList.contains('flash-success') ||
+                    message.classList.contains('flash-info')) {
+                    setTimeout(() => {
+                        message.style.opacity = '0';
+                        message.style.transform = 'translateY(-10px)';
+                        message.style.transition = 'all 0.5s ease';
+                        setTimeout(() => {
+                            message.style.display = 'none';
+                        }, 500);
+                    }, 5000);
+                }
+
+                // 为关闭按钮添加点击事件
+                const closeBtn = message.querySelector('.close-btn');
+                if (closeBtn) {
+                    closeBtn.addEventListener('click', function() {
+                        message.style.opacity = '0';
+                        message.style.transform = 'translateY(-10px)';
+                        message.style.transition = 'all 0.3s ease';
+                        setTimeout(() => {
+                            message.style.display = 'none';
+                        }, 300);
+                    });
+                }
+            });
+
+            // 添加点击消息外部关闭功能
+            flashMessages.forEach(message => {
+                message.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        this.style.opacity = '0';
+                        this.style.transform = 'translateY(-10px)';
+                        this.style.transition = 'all 0.3s ease';
+                        setTimeout(() => {
+                            this.style.display = 'none';
+                        }, 300);
+                    }
+                });
+            });
+        });
+    </script>
+    {% endblock %}
+</body>
+</html>
